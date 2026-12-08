@@ -137,25 +137,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [authMode, addNotification]);
 
   const loginWithGoogle = useCallback(async () => {
-    if (authMode === 'firebase' && firebaseAuthService.isConfigured()) {
+    // Always use Real Official Google OAuth when Firebase credentials are configured
+    if (firebaseAuthService.isConfigured()) {
       try {
         const u = await firebaseAuthService.loginWithGoogle();
         setUser(u);
         setCurrentPage('dashboard');
-        addNotification('success', 'Signed in via Official Google Firebase OAuth!');
+        addNotification('success', `Signed in as ${u.email} via Google!`);
         return;
       } catch (fbErr) {
         console.warn('Firebase Google signin error:', fbErr);
-        throw new Error((fbErr as Error).message || 'Google authentication failed.');
+        throw new Error(mapFirebaseError(fbErr));
       }
     }
 
-    // High fidelity simulated Google flow
-    const u = await authService.loginWithGoogle();
-    setUser(u);
-    setCurrentPage('dashboard');
-    addNotification('success', 'Signed in with Google successfully!');
-  }, [authMode, addNotification]);
+    throw new Error('Google Sign-In requires active Firebase credentials. Please configure Firebase.');
+  }, [addNotification]);
 
   const register = useCallback(async (data: { fullName: string; email: string; username: string; password: string; confirmPassword: string }) => {
     if (authMode === 'firebase' && firebaseAuthService.isConfigured()) {

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { UserPlus, ArrowLeft } from 'lucide-react';
+import { UserPlus, ArrowLeft, ShieldCheck, Flame } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import AuthBrand from './AuthBrand';
 import { TextInput } from './FormElements';
+import ThemeToggle from './ThemeToggle';
 
 function validate(data: {
   fullName: string; email: string; username: string; password: string; confirmPassword: string;
@@ -28,7 +29,7 @@ function validate(data: {
 }
 
 export default function RegisterPage() {
-  const { register, navigate } = useAuth();
+  const { register, navigate, authMode, setAuthMode, addNotification } = useAuth();
   const [form, setForm] = useState({
     fullName: '', email: '', username: '', password: '', confirmPassword: '',
   });
@@ -57,7 +58,71 @@ export default function RegisterPage() {
 
   return (
     <div className="auth-bg">
+      {/* Top right theme switcher */}
+      <div style={{ position: 'absolute', top: 20, right: 20, zIndex: 20 }}>
+        <ThemeToggle compact />
+      </div>
+
       <div className="auth-card" style={{ maxWidth: 460 }}>
+        {/* Architecture Engine Toggle */}
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
+          <div style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            background: 'var(--nodex-surface)',
+            border: '1px solid var(--nodex-border)',
+            borderRadius: 20,
+            padding: '2px',
+          }}>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode('local');
+                addNotification('info', 'Active engine: Local WebCrypto');
+              }}
+              style={{
+                background: authMode === 'local' ? 'var(--nodex-blue)' : 'transparent',
+                border: 'none',
+                borderRadius: 16,
+                padding: '4px 10px',
+                color: authMode === 'local' ? '#fff' : 'var(--nodex-muted)',
+                fontSize: 11,
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                transition: 'all 0.2s',
+              }}
+            >
+              <ShieldCheck size={12} /> Local WebCrypto
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode('firebase');
+                addNotification('success', 'Active engine: Firebase Cloud');
+              }}
+              style={{
+                background: authMode === 'firebase' ? 'linear-gradient(135deg, #f59e0b, #d97706)' : 'transparent',
+                border: 'none',
+                borderRadius: 16,
+                padding: '4px 10px',
+                color: authMode === 'firebase' ? '#fff' : 'var(--nodex-muted)',
+                fontSize: 11,
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                transition: 'all 0.2s',
+              }}
+            >
+              <Flame size={12} /> Firebase Cloud
+            </button>
+          </div>
+        </div>
+
         <AuthBrand subtitle="Your digital world starts here." />
 
         {errors.general && (

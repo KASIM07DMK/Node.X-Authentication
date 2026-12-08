@@ -7,67 +7,18 @@ import {
   Mail as MailIcon, Layers, ArrowRight,
   RefreshCw, Info, AlertTriangle, Flame, ShieldCheck,
   Edit3, Monitor, LogIn as LogInIcon, Clock,
-} from 'lucide-react';import { useAuth } from '../contexts/AuthContext';
+} from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
 import NodeXLogo from './NodeXLogo';
 import CloudConfigModal from './CloudConfigModal';
+import ThemeToggle from './ThemeToggle';
+import SecurityAuditModal from './SecurityAuditModal';
+import DriveViewer from './ecosystem/DriveViewer';
+import MailViewer from './ecosystem/MailViewer';
+import VaultViewer from './ecosystem/VaultViewer';
+import { firestoreService } from '../services/firestoreService';
+import type { UserSettings } from '../services/firestoreService';
 import confetti from 'canvas-confetti';
-
-// ─── Persistent settings store ─────────────────────────────────────────────
-const SETTINGS_KEY = 'nodex_user_settings';
-
-interface UserSettings {
-  twoFA: {
-    enabled: boolean;
-    method: 'app' | 'sms' | 'email';
-    backupCodesViewed: boolean;
-    setupComplete: boolean;
-  };
-  notifications: {
-    emailSecurity: boolean;
-    emailNewsletter: boolean;
-    emailProductUpdates: boolean;
-    pushBrowser: boolean;
-    pushMobile: boolean;
-    loginAlerts: boolean;
-    weeklyDigest: boolean;
-  };
-  privacy: {
-    profileVisible: boolean;
-    activityTracking: boolean;
-    personalisedAds: boolean;
-    shareUsageData: boolean;
-    thirdPartyIntegrations: boolean;
-    dataRetentionDays: 30 | 90 | 365;
-  };
-  ecosystem: {
-    drive: boolean;
-    mail: boolean;
-    vault: boolean;
-  };
-}
-
-function loadSettings(userId: string): UserSettings {
-  try {
-    const raw = localStorage.getItem(`${SETTINGS_KEY}_${userId}`);
-    if (raw) return JSON.parse(raw);
-  } catch { /* ignore */ }
-  return {
-    twoFA: { enabled: false, method: 'app', backupCodesViewed: false, setupComplete: false },
-    notifications: {
-      emailSecurity: true, emailNewsletter: false, emailProductUpdates: true,
-      pushBrowser: false, pushMobile: false, loginAlerts: true, weeklyDigest: false,
-    },
-    privacy: {
-      profileVisible: true, activityTracking: true, personalisedAds: false,
-      shareUsageData: false, thirdPartyIntegrations: true, dataRetentionDays: 90,
-    },
-    ecosystem: { drive: false, mail: false, vault: false },
-  };
-}
-
-function saveSettings(userId: string, s: UserSettings) {
-  localStorage.setItem(`${SETTINGS_KEY}_${userId}`, JSON.stringify(s));
-}
 
 // ─── Shared modal shell ─────────────────────────────────────────────────────
 function Modal({ title, icon, onClose, children }: {
@@ -673,8 +624,10 @@ function PrivacyModal({ settings, onSave, onClose, addNotification }: {
 }
 
 // ─── Ecosystem App Modal ────────────────────────────────────────────────────
-function EcosystemModal({ app, onConnect, onDisconnect, connected, onClose }: {
+function EcosystemModal({ app, appKey, user, onConnect, onDisconnect, connected, onClose }: {
   app: { name: string; desc: string; icon: string; features: string[]; color: string };
+  appKey: EcosystemKey;
+  user: NonNullable<ReturnType<typeof useAuth>['user']>;
   connected: boolean;
   onConnect: () => void;
   onDisconnect: () => void;
@@ -682,69 +635,145 @@ function EcosystemModal({ app, onConnect, onDisconnect, connected, onClose }: {
 }) {
   const [connecting, setConnecting] = useState(false);
   const [localConnected, setLocalConnected] = useState(connected);
+  const [activeTab, setActiveTab] = useState<'app' | 'details'>(connected ? 'app' : 'details');
 
   const handleConnect = async () => {
     setConnecting(true);
-    await new Promise(r => setTimeout(r, 1200));
+    await new Promise(r => setTimeout(r, 800));
     setConnecting(false);
     setLocalConnected(true);
+    setActiveTab('app');
     onConnect();
   };
 
   const handleDisconnect = () => {
     setLocalConnected(false);
+    setActiveTab('details');
     onDisconnect();
   };
 
   return (
     <Modal title={app.name} icon={<span style={{ fontSize: 18 }}>{app.icon}</span>} onClose={onClose}>
       <div style={{ padding: '20px 24px' }}>
-        {/* App header */}
-        <div style={{
-          borderRadius: 14, padding: '20px', marginBottom: 20,
-          background: `linear-gradient(135deg, ${app.color}15, ${app.color}08)`,
-          border: `1px solid ${app.color}20`,
-        }}>
-          <div style={{ fontSize: 36, marginBottom: 10 }}>{app.icon}</div>
-          <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--nodex-text)', marginBottom: 4 }}>{app.name}</div>
-          <div style={{ fontSize: 13, color: 'var(--nodex-muted)', lineHeight: 1.6 }}>{app.desc}</div>
-        </div>
+        {/* Navigation Tab Bar if Connected */}
+        {localConnected && (
+          <div style={{
+            display: 'flex',
+            gap: 6,
+            background: 'var(--nodex-surface)',
+            border: '1px solid var(--nodex-border)',
+            borderRadius: 12,
+            padding: 3,
+            marginBottom: 16,
+          }}>
+            <button
+              type="button"
+              onClick={() => setActiveTab('app')}
+              style={{
+                flex: 1,
+                background: activeTab === 'app' ? 'var(--nodex-card)' : 'transparent',
+                border: activeTab === 'app' ? '1px solid var(--nodex-border)' : 'none',
+                borderRadius: 9,
+                color: activeTab === 'app' ? 'var(--nodex-text)' : 'var(--nodex-muted)',
+                padding: '6px 12px',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              🚀 Launch {app.name}
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('details')}
+              style={{
+                flex: 1,
+                background: activeTab === 'details' ? 'var(--nodex-card)' : 'transparent',
+                border: activeTab === 'details' ? '1px solid var(--nodex-border)' : 'none',
+                borderRadius: 9,
+                color: activeTab === 'details' ? 'var(--nodex-text)' : 'var(--nodex-muted)',
+                padding: '6px 12px',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              ⚙️ App Settings & Info
+            </button>
+          </div>
+        )}
 
-        {/* Features */}
-        <div style={{ marginBottom: 20 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--nodex-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>Features</div>
-          {app.features.map(f => (
-            <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid var(--nodex-border)' }}>
-              <CheckCircle size={14} color={app.color} style={{ flexShrink: 0 }} />
-              <span style={{ fontSize: 13, color: 'var(--nodex-text)' }}>{f}</span>
+        {/* Dynamic Interactive Micro-App View */}
+        {localConnected && activeTab === 'app' ? (
+          <div>
+            {appKey === 'vault' && <VaultViewer userId={user.id} />}
+            {appKey === 'drive' && <DriveViewer userId={user.id} />}
+            {appKey === 'mail' && <MailViewer userEmail={user.email} />}
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 16 }}>
+              <button
+                className="nx-btn nx-btn-secondary"
+                style={{ width: 'auto', padding: '8px 16px', fontSize: 12, color: 'var(--nodex-error)', borderColor: 'rgba(239,68,68,0.3)' }}
+                onClick={handleDisconnect}
+              >
+                Disconnect
+              </button>
+              <button className="nx-btn nx-btn-secondary" style={{ width: 'auto', padding: '8px 16px', fontSize: 12 }} onClick={onClose}>
+                Close
+              </button>
             </div>
-          ))}
-        </div>
+          </div>
+        ) : (
+          /* Standard Connection & Details View */
+          <>
+            {/* App header */}
+            <div style={{
+              borderRadius: 14, padding: '20px', marginBottom: 20,
+              background: `linear-gradient(135deg, ${app.color}15, ${app.color}08)`,
+              border: `1px solid ${app.color}20`,
+            }}>
+              <div style={{ fontSize: 36, marginBottom: 10 }}>{app.icon}</div>
+              <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--nodex-text)', marginBottom: 4 }}>{app.name}</div>
+              <div style={{ fontSize: 13, color: 'var(--nodex-muted)', lineHeight: 1.6 }}>{app.desc}</div>
+            </div>
 
-        {/* Status */}
-        <div style={{
-          borderRadius: 10, padding: '12px 14px', marginBottom: 20,
-          background: localConnected ? 'rgba(16,185,129,0.1)' : 'rgba(37,99,235,0.08)',
-          border: `1px solid ${localConnected ? 'rgba(16,185,129,0.25)' : 'rgba(37,99,235,0.2)'}`,
-          display: 'flex', alignItems: 'center', gap: 10,
-        }}>
-          {localConnected
-            ? <><CheckCircle size={16} color="#10b981" /><span style={{ fontSize: 13, color: '#10b981', fontWeight: 600 }}>Connected to your Node.X account</span></>
-            : <><Info size={16} color="var(--nodex-blue-light)" /><span style={{ fontSize: 13, color: 'var(--nodex-blue-light)' }}>Not yet connected — connect for single sign-on</span></>}
-        </div>
+            {/* Features */}
+            <div style={{ marginBottom: 20 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--nodex-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>Features</div>
+              {app.features.map(f => (
+                <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid var(--nodex-border)' }}>
+                  <CheckCircle size={14} color={app.color} style={{ flexShrink: 0 }} />
+                  <span style={{ fontSize: 13, color: 'var(--nodex-text)' }}>{f}</span>
+                </div>
+              ))}
+            </div>
 
-        <div style={{ display: 'flex', gap: 10 }}>
-          {!localConnected ? (
-            <button className="nx-btn nx-btn-primary" onClick={handleConnect} disabled={connecting}>
-              {connecting ? <><span className="nx-spinner" /> Connecting...</> : <><ArrowRight size={16} /> Connect {app.name}</>}
-            </button>
-          ) : (
-            <button className="nx-btn nx-btn-secondary" style={{ color: 'var(--nodex-error)', borderColor: 'rgba(239,68,68,0.3)' }} onClick={handleDisconnect}>
-              <X size={15} /> Disconnect
-            </button>
-          )}
-          <button className="nx-btn nx-btn-secondary" style={{ width: 'auto', padding: '10px 16px' }} onClick={onClose}>Close</button>
-        </div>
+            {/* Status */}
+            <div style={{
+              borderRadius: 10, padding: '12px 14px', marginBottom: 20,
+              background: localConnected ? 'rgba(16,185,129,0.1)' : 'rgba(37,99,235,0.08)',
+              border: `1px solid ${localConnected ? 'rgba(16,185,129,0.25)' : 'rgba(37,99,235,0.2)'}`,
+              display: 'flex', alignItems: 'center', gap: 10,
+            }}>
+              {localConnected
+                ? <><CheckCircle size={16} color="#10b981" /><span style={{ fontSize: 13, color: '#10b981', fontWeight: 600 }}>Connected to your Node.X account</span></>
+                : <><Info size={16} color="var(--nodex-blue-light)" /><span style={{ fontSize: 13, color: 'var(--nodex-blue-light)' }}>Not yet connected — connect for single sign-on</span></>}
+            </div>
+
+            <div style={{ display: 'flex', gap: 10 }}>
+              {!localConnected ? (
+                <button className="nx-btn nx-btn-primary" onClick={handleConnect} disabled={connecting}>
+                  {connecting ? <><span className="nx-spinner" /> Connecting...</> : <><ArrowRight size={16} /> Connect & Launch {app.name}</>}
+                </button>
+              ) : (
+                <button className="nx-btn nx-btn-secondary" style={{ color: 'var(--nodex-error)', borderColor: 'rgba(239,68,68,0.3)' }} onClick={handleDisconnect}>
+                  <X size={15} /> Disconnect
+                </button>
+              )}
+              <button className="nx-btn nx-btn-secondary" style={{ width: 'auto', padding: '10px 16px' }} onClick={onClose}>Close</button>
+            </div>
+          </>
+        )}
       </div>
     </Modal>
   );
@@ -1067,7 +1096,7 @@ const ECOSYSTEM_APPS = {
 };
 
 type EcosystemKey = keyof typeof ECOSYSTEM_APPS;
-type ModalType = 'twofa' | 'notifications' | 'privacy' | 'profile-edit' | 'sessions' | EcosystemKey | null;
+type ModalType = 'twofa' | 'notifications' | 'privacy' | 'profile-edit' | 'sessions' | 'audit' | EcosystemKey | null;
 
 // ─── Main Dashboard ─────────────────────────────────────────────────────────
 export default function Dashboard() {
@@ -1076,13 +1105,34 @@ export default function Dashboard() {
   const [activeModal, setActiveModal] = useState<ModalType>(null);
   const [showCloudModal, setShowCloudModal] = useState(false);
   const [settings, setSettings] = useState<UserSettings>(() =>
-    user ? loadSettings(user.id) : loadSettings('__default')
+    user ? firestoreService.loadLocal(user.id) : firestoreService.loadLocal('__default')
   );
+
+  // Sync settings from Cloud Firestore in real-time
+  useEffect(() => {
+    if (!user) return;
+
+    let isMounted = true;
+    firestoreService.loadSettings(user.id).then(cloudData => {
+      if (isMounted) setSettings(cloudData);
+    });
+
+    const unsubscribe = firestoreService.subscribeSettings(user.id, updated => {
+      if (isMounted) setSettings(updated);
+    });
+
+    return () => {
+      isMounted = false;
+      unsubscribe();
+    };
+  }, [user]);
 
   const saveAndUpdate = useCallback((patch: Partial<UserSettings>) => {
     const updated = { ...settings, ...patch };
     setSettings(updated);
-    if (user) saveSettings(user.id, updated);
+    if (user) {
+      firestoreService.saveSettings(user.id, updated);
+    }
   }, [settings, user]);
 
   if (!user) return null;
@@ -1125,6 +1175,13 @@ export default function Dashboard() {
       onClick: () => setActiveModal('privacy'),
       badge: null,
     },
+    {
+      icon: <Shield size={16} />, label: 'Security & Audit Logs',
+      desc: 'View real-time login timeline, IPs, and device locations',
+      color: '#06b6d4',
+      onClick: () => setActiveModal('audit'),
+      badge: <span className="nx-badge nx-badge-blue" style={{ fontSize: 10 }}>Live</span>,
+    },
   ];
 
   return (
@@ -1139,6 +1196,9 @@ export default function Dashboard() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          {/* Theme Switcher Toggle */}
+          <ThemeToggle />
+
           {/* Cloud Auth Architecture Engine Trigger */}
           <button
             type="button"
@@ -1188,6 +1248,7 @@ export default function Dashboard() {
                   { icon: <Shield size={15} />, label: '2FA Settings', action: () => { setActiveModal('twofa'); setMenuOpen(false); } },
                   { icon: <Bell size={15} />, label: 'Notifications', action: () => { setActiveModal('notifications'); setMenuOpen(false); } },
                   { icon: <Globe size={15} />, label: 'Privacy', action: () => { setActiveModal('privacy'); setMenuOpen(false); } },
+                  { icon: <Shield size={15} />, label: 'Security Audit Logs', action: () => { setActiveModal('audit'); setMenuOpen(false); } },
                   { icon: <Monitor size={15} />, label: 'Active Sessions', action: () => { setActiveModal('sessions'); setMenuOpen(false); } },
                   { icon: <Settings size={15} />, label: 'Cloud Config', action: () => { setShowCloudModal(true); setMenuOpen(false); } },
                 ].map(item => (
@@ -1374,10 +1435,12 @@ export default function Dashboard() {
       {(activeModal === 'drive' || activeModal === 'mail' || activeModal === 'vault') && (
         <EcosystemModal
           app={ECOSYSTEM_APPS[activeModal]}
+          appKey={activeModal}
+          user={user}
           connected={settings.ecosystem[activeModal]}
           onConnect={() => {
             saveAndUpdate({ ecosystem: { ...settings.ecosystem, [activeModal!]: true } });
-            addNotification('success', `${ECOSYSTEM_APPS[activeModal as EcosystemKey].name} connected to your Node.X account!`);
+            addNotification('success', `${ECOSYSTEM_APPS[activeModal as EcosystemKey].name} connected and ready!`);
           }}
           onDisconnect={() => {
             saveAndUpdate({ ecosystem: { ...settings.ecosystem, [activeModal!]: false } });
@@ -1397,6 +1460,12 @@ export default function Dashboard() {
       {activeModal === 'sessions' && (
         <SessionsModal
           user={user}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+      {activeModal === 'audit' && (
+        <SecurityAuditModal
+          userId={user.id}
           onClose={() => setActiveModal(null)}
         />
       )}

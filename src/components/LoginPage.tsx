@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import AuthBrand from './AuthBrand';
 import { TextInput, Checkbox } from './FormElements';
 import CloudConfigModal from './CloudConfigModal';
+import ThemeToggle from './ThemeToggle';
 
 // ─── Rate limiter ────────────────────────────────────────────────────────────
 const MAX_ATTEMPTS   = 3;
@@ -140,23 +141,85 @@ export default function LoginPage() {
 
   return (
     <div className="auth-bg">
+      {/* Top right theme switcher */}
+      <div style={{ position: 'absolute', top: 20, right: 20, zIndex: 20 }}>
+        <ThemeToggle compact />
+      </div>
+
       <div className="auth-card">
-        {/* Architecture Engine Badge */}
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
+        {/* Architecture Engine Badge & Quick Switcher */}
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, marginBottom: 16 }}>
+          <div style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            background: 'var(--nodex-surface)',
+            border: '1px solid var(--nodex-border)',
+            borderRadius: 20,
+            padding: '2px',
+          }}>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode('local');
+                addNotification('info', 'Active engine switched to Local WebCrypto');
+              }}
+              style={{
+                background: authMode === 'local' ? 'var(--nodex-blue)' : 'transparent',
+                border: 'none',
+                borderRadius: 16,
+                padding: '4px 10px',
+                color: authMode === 'local' ? '#fff' : 'var(--nodex-muted)',
+                fontSize: 11,
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                transition: 'all 0.2s',
+              }}
+            >
+              <ShieldCheck size={12} /> Local WebCrypto
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode('firebase');
+                addNotification('success', 'Active engine switched to Firebase Cloud');
+              }}
+              style={{
+                background: authMode === 'firebase' ? 'linear-gradient(135deg, #f59e0b, #d97706)' : 'transparent',
+                border: 'none',
+                borderRadius: 16,
+                padding: '4px 10px',
+                color: authMode === 'firebase' ? '#fff' : 'var(--nodex-muted)',
+                fontSize: 11,
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                transition: 'all 0.2s',
+              }}
+            >
+              <Flame size={12} /> Firebase Cloud
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={() => setShowCloudModal(true)}
+            title="Configure Cloud credentials"
             style={{
-              background: authMode === 'firebase' ? 'rgba(245,158,11,0.1)' : 'rgba(37,99,235,0.1)',
-              border: `1px solid ${authMode === 'firebase' ? 'rgba(245,158,11,0.3)' : 'rgba(37,99,235,0.3)'}`,
-              borderRadius: 20, padding: '4px 12px',
-              color: authMode === 'firebase' ? '#fbbf24' : 'var(--nodex-blue-light)',
-              fontSize: 11, fontWeight: 700, cursor: 'pointer',
-              display: 'inline-flex', alignItems: 'center', gap: 6, transition: 'all 0.2s',
+              background: 'none',
+              border: 'none',
+              color: 'var(--nodex-muted)',
+              fontSize: 11,
+              cursor: 'pointer',
+              textDecoration: 'underline',
+              padding: '2px 4px',
             }}
           >
-            {authMode === 'firebase' ? <Flame size={13} color="#f59e0b" /> : <ShieldCheck size={13} />}
-            Engine: {authMode === 'firebase' ? 'Firebase Cloud' : 'WebCrypto'} · Configure
+            Config
           </button>
         </div>
 

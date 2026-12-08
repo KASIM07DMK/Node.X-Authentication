@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
-:root {
+:root,
+[data-theme="midnight"] {
   --nodex-black: #0a0a0f;
   --nodex-dark: #111118;
   --nodex-card: #16161f;
@@ -8,12 +9,59 @@
   --nodex-blue-light: #3b82f6;
   --nodex-blue-glow: rgba(37,99,235,0.35);
   --nodex-text: #e8e8f0;
-  --nodex-muted: #6b7280;
+  --nodex-muted: #94a3b8;
   --nodex-border: rgba(255,255,255,0.08);
   --nodex-surface: rgba(255,255,255,0.04);
   --nodex-success: #10b981;
   --nodex-error: #ef4444;
   --nodex-warning: #f59e0b;
+  --nodex-bg-gradient: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(37,99,235,0.15) 0%, transparent 70%),
+                       radial-gradient(ellipse 60% 40% at 80% 80%, rgba(99,102,241,0.08) 0%, transparent 60%),
+                       #0a0a0f;
+  --nodex-nav-bg: rgba(22,22,31,0.85);
+  --nodex-card-shadow: 0 0 0 1px rgba(255,255,255,0.03), 0 32px 80px rgba(0,0,0,0.6), 0 0 80px rgba(37,99,235,0.07);
+}
+
+[data-theme="light"] {
+  --nodex-black: #f8fafc;
+  --nodex-dark: #f1f5f9;
+  --nodex-card: #ffffff;
+  --nodex-blue: #2563eb;
+  --nodex-blue-light: #1d4ed8;
+  --nodex-blue-glow: rgba(37,99,235,0.2);
+  --nodex-text: #0f172a;
+  --nodex-muted: #64748b;
+  --nodex-border: rgba(0,0,0,0.08);
+  --nodex-surface: rgba(0,0,0,0.03);
+  --nodex-success: #059669;
+  --nodex-error: #dc2626;
+  --nodex-warning: #d97706;
+  --nodex-bg-gradient: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(37,99,235,0.08) 0%, transparent 70%),
+                       radial-gradient(ellipse 60% 40% at 80% 80%, rgba(147,197,253,0.15) 0%, transparent 60%),
+                       #f8fafc;
+  --nodex-nav-bg: rgba(255,255,255,0.85);
+  --nodex-card-shadow: 0 0 0 1px rgba(0,0,0,0.05), 0 20px 45px rgba(0,0,0,0.06), 0 4px 15px rgba(37,99,235,0.04);
+}
+
+[data-theme="cyber"] {
+  --nodex-black: #030712;
+  --nodex-dark: #050d1a;
+  --nodex-card: #091428;
+  --nodex-blue: #06b6d4;
+  --nodex-blue-light: #22d3ee;
+  --nodex-blue-glow: rgba(6,182,212,0.45);
+  --nodex-text: #f0fdf4;
+  --nodex-muted: #67e8f9;
+  --nodex-border: rgba(6,182,212,0.25);
+  --nodex-surface: rgba(6,182,212,0.08);
+  --nodex-success: #10b981;
+  --nodex-error: #f43f5e;
+  --nodex-warning: #fbbf24;
+  --nodex-bg-gradient: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(6,182,212,0.2) 0%, transparent 70%),
+                       radial-gradient(ellipse 60% 40% at 80% 80%, rgba(168,85,247,0.15) 0%, transparent 60%),
+                       #030712;
+  --nodex-nav-bg: rgba(9,20,40,0.9);
+  --nodex-card-shadow: 0 0 0 1px rgba(6,182,212,0.3), 0 24px 60px rgba(0,0,0,0.8), 0 0 50px rgba(6,182,212,0.2);
 }
 
 * {
@@ -99,16 +147,14 @@ body {
 /* ---- Auth Layout ---- */
 .auth-bg {
   min-height: 100vh;
-  background: 
-    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(37,99,235,0.15) 0%, transparent 70%),
-    radial-gradient(ellipse 60% 40% at 80% 80%, rgba(99,102,241,0.08) 0%, transparent 60%),
-    var(--nodex-black);
+  background: var(--nodex-bg-gradient);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px;
   position: relative;
   overflow: hidden;
+  transition: background 0.3s ease;
 }
 
 .auth-bg::before {
@@ -142,11 +188,9 @@ body {
   padding: 40px;
   width: 100%;
   max-width: 440px;
-  box-shadow:
-    0 0 0 1px rgba(255,255,255,0.03),
-    0 32px 80px rgba(0,0,0,0.6),
-    0 0 80px rgba(37,99,235,0.07);
+  box-shadow: var(--nodex-card-shadow);
   animation: slideUp 0.4s cubic-bezier(0.16,1,0.3,1) forwards;
+  transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
 @media (max-width: 480px) {
@@ -460,11 +504,12 @@ body {
 /* ---- Dashboard ---- */
 .dashboard-bg {
   min-height: 100vh;
-  background: var(--nodex-black);
+  background: var(--nodex-bg-gradient);
+  transition: background 0.3s ease;
 }
 
 .dashboard-nav {
-  background: rgba(22,22,31,0.8);
+  background: var(--nodex-nav-bg);
   backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--nodex-border);
   padding: 0 24px;
@@ -475,6 +520,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 100;
+  transition: background 0.3s ease, border-color 0.3s ease;
 }
 
 .dashboard-content {

@@ -62,6 +62,7 @@ export function clearStoredFirebaseConfig() {
 
 export function getActiveAuthMode(): 'firebase' | 'local' {
   const mode = localStorage.getItem(AUTH_ENGINE_MODE_KEY);
+  if (mode === 'local') return 'local';
   if (mode === 'firebase' && getStoredFirebaseConfig()) return 'firebase';
   if (getStoredFirebaseConfig()) return 'firebase';
   return 'local';
@@ -127,6 +128,8 @@ export function mapFirebaseError(error: unknown): string {
     'auth/requires-recent-login': 'Please sign in again to perform this action.',
     'auth/expired-action-code':   'This link has expired. Please request a new one.',
     'auth/invalid-action-code':   'This link is invalid. Please request a new one.',
+    'auth/operation-not-allowed': 'Google Sign-In is not enabled yet in your Firebase Console. Go to Firebase Console > Authentication > Sign-in method and enable Google.',
+    'auth/unauthorized-domain':   'This domain is not authorized. Go to Firebase Console > Authentication > Settings > Authorized domains and ensure localhost is added.',
   };
   if (code && map[code]) return map[code];
   const msg = (error as Error)?.message ?? '';
